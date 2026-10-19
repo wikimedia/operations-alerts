@@ -1,0 +1,112 @@
+rule_files:
+  - opentofu.yaml
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'tofu_plan_check_changes{instance="ceph-admin1001:9100", job="node", module="rgw_global_bucket"}'
+        values: '1x15'
+      - series: 'tofu_plan_check_changes{instance="ceph-admin1001:9100", job="node", module="rgw_accounts"}'
+        values: '0x15'
+      - series: 'tofu_plan_check_changes{instance="ceph-admin2001:9100", job="node", module="rgw_global_bucket"}'
+        values: '0x15'
+    alert_rule_test:
+      # The alert waits for 5 minutes.
+      - alertname: OpenTofuPendingChanges
+        eval_time: 3m
+        exp_alerts: []
+      - alertname: OpenTofuPendingChanges
+        eval_time: 10m
+        exp_alerts:
+          - exp_labels:
+              instance: ceph-admin1001:9100
+              module: rgw_global_bucket
+              severity: warning
+              team: data-platform
+            exp_annotations:
+              summary: 'OpenTofu root module rgw_global_bucket has pending changes on ceph-admin1001:9100'
+              description: 'The daily OpenTofu plan of rgw_global_bucket on ceph-admin1001:9100 found changes. The plan output is in /var/lib/tofu-plan-check/rgw_global_bucket.txt on the host. After you apply or fix the changes, run the check again with: sudo systemctl start tofu-plan-check.service'
+              dashboard: 'TODO'
+              runbook: 'https://wikitech.wikimedia.org/wiki/Data_Platform/Systems/Ceph#Daily_plan_check'
+  - interval: 1m
+    input_series:
+      # Each module with changes on the same host gives one alert.
+      - series: 'tofu_plan_check_changes{instance="ceph-admin1001:9100", job="node", module="rgw_accounts"}'
+        values: '1x15'
+      # The check writes only 0 or 1, but a value above 1 also gives an alert.
+      - series: 'tofu_plan_check_changes{instance="ceph-admin1001:9100", job="node", module="rgw_global_user"}'
+        values: '2x15'
+    alert_rule_test:
+      - alertname: OpenTofuPendingChanges
+        eval_time: 10m
+        exp_alerts:
+          - exp_labels:
+              instance: ceph-admin1001:9100
+              module: rgw_accounts
+              severity: warning
+              team: data-platform
+            exp_annotations:
+              summary: 'OpenTofu root module rgw_accounts has pending changes on ceph-admin1001:9100'
+              description: 'The daily OpenTofu plan of rgw_accounts on ceph-admin1001:9100 found changes. The plan output is in /var/lib/tofu-plan-check/rgw_accounts.txt on the host. After you apply or fix the changes, run the check again with: sudo systemctl start tofu-plan-check.service'
+              dashboard: 'TODO'
+              runbook: 'https://wikitech.wikimedia.org/wiki/Data_Platform/Systems/Ceph#Daily_plan_check'
+          - exp_labels:
+              instance: ceph-admin1001:9100
+              module: rgw_global_user
+              severity: warning
+              team: data-platform
+            exp_annotations:
+              summary: 'OpenTofu root module rgw_global_user has pending changes on ceph-admin1001:9100'
+              description: 'The daily OpenTofu plan of rgw_global_user on ceph-admin1001:9100 found changes. The plan output is in /var/lib/tofu-plan-check/rgw_global_user.txt on the host. After you apply or fix the changes, run the check again with: sudo systemctl start tofu-plan-check.service'
+              dashboard: 'TODO'
+              runbook: 'https://wikitech.wikimedia.org/wiki/Data_Platform/Systems/Ceph#Daily_plan_check'
+  - interval: 1m
+    input_series:
+      # The check sets the metric back to 0 after an apply and a new run.
+      - series: 'tofu_plan_check_changes{instance="ceph-admin2001:9100", job="node", module="rgw_accounts"}'
+        values: '1x10 0x10'
+    alert_rule_test:
+      - alertname: OpenTofuPendingChanges
+        eval_time: 8m
+        exp_alerts:
+          - exp_labels:
+              instance: ceph-admin2001:9100
+              module: rgw_accounts
+              severity: warning
+              team: data-platform
+            exp_annotations:
+              summary: 'OpenTofu root module rgw_accounts has pending changes on ceph-admin2001:9100'
+              description: 'The daily OpenTofu plan of rgw_accounts on ceph-admin2001:9100 found changes. The plan output is in /var/lib/tofu-plan-check/rgw_accounts.txt on the host. After you apply or fix the changes, run the check again with: sudo systemctl start tofu-plan-check.service'
+              dashboard: 'TODO'
+              runbook: 'https://wikitech.wikimedia.org/wiki/Data_Platform/Systems/Ceph#Daily_plan_check'
+      - alertname: OpenTofuPendingChanges
+        eval_time: 15m
+        exp_alerts: []
+  - interval: 1m
+    input_series:
+      # The last run of ceph-admin1001 finished at the start of the test.
+      - series: 'tofu_plan_check_last_run_timestamp_seconds{instance="ceph-admin1001:9100", job="node"}'
+        values: '0x3000'
+      # The value of ceph-admin2001 follows the time, so the check runs as expected.
+      - series: 'tofu_plan_check_last_run_timestamp_seconds{instance="ceph-admin2001:9100", job="node"}'
+        values: '0+60x3000'
+    alert_rule_test:
+      - alertname: OpenTofuPlanCheckStale
+        eval_time: 47h
+        exp_alerts: []
+      # The age passes 2 days at 48h, and the alert waits for 1 hour.
+      - alertname: OpenTofuPlanCheckStale
+        eval_time: 48h30m
+        exp_alerts: []
+      - alertname: OpenTofuPlanCheckStale
+        eval_time: 49h30m
+        exp_alerts:
+          - exp_labels:
+              instance: ceph-admin1001:9100
+              severity: warning
+              team: data-platform
+            exp_annotations:
+              summary: 'The daily OpenTofu plan check did not run for more than 2 days on ceph-admin1001:9100'
+              description: 'tofu-plan-check on ceph-admin1001:9100 did not finish for more than 2 days, so OpenTofuPendingChanges uses old results. Check tofu-plan-check.timer and tofu-plan-check.service on the host.'
+              dashboard: 'TODO'
+              runbook: 'https://wikitech.wikimedia.org/wiki/Data_Platform/Systems/Ceph#Daily_plan_check'

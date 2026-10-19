@@ -1,0 +1,29 @@
+# deploy-tag: ops
+
+groups:
+  - name: opentofu
+    rules:
+      # The tofu-plan-check timer on the Ceph administration hosts exports these metrics once a day.
+      - alert: OpenTofuPendingChanges
+        expr: max by (instance, module) (tofu_plan_check_changes) >= 1
+        for: 5m
+        labels:
+          severity: warning
+          team: data-platform
+        annotations:
+          summary: 'OpenTofu root module {{ $labels.module }} has pending changes on {{ $labels.instance }}'
+          description: 'The daily OpenTofu plan of {{ $labels.module }} on {{ $labels.instance }} found changes. The plan output is in /var/lib/tofu-plan-check/{{ $labels.module }}.txt on the host. After you apply or fix the changes, run the check again with: sudo systemctl start tofu-plan-check.service'
+          dashboard: 'TODO'
+          runbook: 'https://wikitech.wikimedia.org/wiki/Data_Platform/Systems/Ceph#Daily_plan_check'
+      # Without this alert, the metrics above keep their last values if the check stops running.
+      - alert: OpenTofuPlanCheckStale
+        expr: time() - max by (instance) (tofu_plan_check_last_run_timestamp_seconds) > 2 * 86400
+        for: 1h
+        labels:
+          severity: warning
+          team: data-platform
+        annotations:
+          summary: 'The daily OpenTofu plan check did not run for more than 2 days on {{ $labels.instance }}'
+          description: 'tofu-plan-check on {{ $labels.instance }} did not finish for more than 2 days, so OpenTofuPendingChanges uses old results. Check tofu-plan-check.timer and tofu-plan-check.service on the host.'
+          dashboard: 'TODO'
+          runbook: 'https://wikitech.wikimedia.org/wiki/Data_Platform/Systems/Ceph#Daily_plan_check'
