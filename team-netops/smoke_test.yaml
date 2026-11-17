@@ -31,6 +31,64 @@ tests:
 
   - interval: 1m
     input_series:
+      # Local device down: fires
+      - series: 'probe_success{address="103.102.166.130", family="ip4", instance="cr2-eqsin:0", job="smoke/icmp", module="icmp_ip4", probe_scope="local", role="cr", target_site="eqsin"}'
+        values: '0x10'
+      # Remote device down: covered by PingUnreachable only
+      - series: 'probe_success{address="208.80.153.192", family="ip4", instance="cr1-codfw:0", job="smoke/icmp", module="icmp_ip4", probe_scope="remote", role="cr", target_site="codfw"}'
+        values: '0x10'
+      # Intermittent loss: no alert
+      - series: 'probe_success{address="103.102.166.131", family="ip4", instance="cr3-eqsin:0", job="smoke/icmp", module="icmp_ip4", probe_scope="local", role="cr", target_site="eqsin"}'
+        values: '0 1 0 1 0 1 0 1 0 1 0'
+      # IPv6 down
+      - series: 'probe_success{address="2001:df2:e500:ffff::4", family="ip6", instance="cr3-eqsin:0", job="smoke/icmp", module="icmp_ip6", probe_scope="local", role="cr", target_site="eqsin"}'
+        values: '0x10'
+    external_labels:
+      site: eqsin
+    alert_rule_test:
+    - alertname: NetworkDeviceUnreachable
+      eval_time: 1m
+      exp_alerts: []
+    - alertname: NetworkDeviceUnreachable
+      eval_time: 5m
+      exp_alerts:
+       - exp_labels:
+           severity: critical
+           team: sre
+           scope: network
+           instance: cr2-eqsin:0
+           address: 103.102.166.130
+           family: ip4
+           job: smoke/icmp
+           module: icmp_ip4
+           probe_scope: local
+           role: cr
+           target_site: eqsin
+         exp_annotations:
+           summary: 'cr2-eqsin is unreachable over ip4 (103.102.166.130)'
+           description: 'All ip4 pings to cr2-eqsin (103.102.166.130) from the local Prometheus have failed for 4 minutes'
+           dashboard: https://grafana.wikimedia.org/d/m1LYjVjnz/network-icmp-probes
+           runbook: https://wikitech.wikimedia.org/wiki/Network_monitoring#NetworkDeviceUnreachable
+       - exp_labels:
+           severity: critical
+           team: sre
+           scope: network
+           instance: cr3-eqsin:0
+           address: 2001:df2:e500:ffff::4
+           family: ip6
+           job: smoke/icmp
+           module: icmp_ip6
+           probe_scope: local
+           role: cr
+           target_site: eqsin
+         exp_annotations:
+           summary: 'cr3-eqsin is unreachable over ip6 (2001:df2:e500:ffff::4)'
+           description: 'All ip6 pings to cr3-eqsin (2001:df2:e500:ffff::4) from the local Prometheus have failed for 4 minutes'
+           dashboard: https://grafana.wikimedia.org/d/m1LYjVjnz/network-icmp-probes
+           runbook: https://wikitech.wikimedia.org/wiki/Network_monitoring#NetworkDeviceUnreachable
+
+  - interval: 1m
+    input_series:
       - series: 'probe_success{instance="ns0.wikimedia.org:53", job="smoke/dns", module="dns_wikipedia_a"}'
         values: '0+0x60'
     external_labels:

@@ -16,6 +16,22 @@ groups:
           dashboard: https://grafana.wikimedia.org/d/m1LYjVjnz/network-icmp-probes
           runbook: https://wikitech.wikimedia.org/wiki/Network_monitoring#PingUnreachable
 
+      # Mirrors the Icinga host checks for network devices: each device is
+      # pinged from the Prometheus in its own site, so this tracks device
+      # availability rather than WAN reachability.
+      - alert: NetworkDeviceUnreachable
+        expr: max_over_time(probe_success{job="smoke/icmp", probe_scope="local"}[2m]) == 0
+        for: 2m
+        labels:
+          team: sre
+          severity: critical
+          scope: network
+        annotations:
+          summary: '{{ $labels.instance | stripPort }} is unreachable over {{ $labels.family }} ({{ $labels.address }})'
+          description: 'All {{ $labels.family }} pings to {{ $labels.instance | stripPort }} ({{ $labels.address }}) from the local Prometheus have failed for 4 minutes'
+          dashboard: https://grafana.wikimedia.org/d/m1LYjVjnz/network-icmp-probes
+          runbook: https://wikitech.wikimedia.org/wiki/Network_monitoring#NetworkDeviceUnreachable
+
       - alert: DNSUnavailable
         expr: avg_over_time(probe_success{job="smoke/dns"}[1m]) < 1
         for: 2m
