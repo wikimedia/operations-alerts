@@ -1,0 +1,24 @@
+# deploy-tag: ops
+
+groups:
+  - name: traffic_hosts_extended_depool
+    rules:
+      - alert: TrafficHostExtendedDepool
+        expr: 'svc_pooled_status{tag_cluster=~"(cache_text|cache_upload|ncredir|dnsbox|tcp-proxy)"} == 0'
+        for: 1d
+        labels:
+          team: traffic
+          severity: warning
+        annotations: &traffichostdepooled-annotations
+          summary: '{{ $labels.tag_hostname }} depooled from {{ $labels.tag_cluster }} for a long time'
+          description: 'Service: {{ $labels.tag_service }} / Cluster: {{ $labels.tag_cluster }}'
+          dashboard: 'https://grafana.wikimedia.org/d/brgmb2s/pooled-status?orgId=1&var-site={{ $labels.tag_dc }}'
+          runbook: 'https://wikitech.wikimedia.org/wiki/Traffic/Runbooks#TrafficHostExtendedDepool'
+
+      - alert: TrafficHostExtendedDepool
+        expr: 'svc_pooled_status{tag_cluster=~"(cache_text|cache_upload|ncredir|dnsbox|tcp-proxy)"} == 0'
+        for: 3d
+        labels:
+          team: traffic
+          severity: critical
+        annotations: *traffichostdepooled-annotations

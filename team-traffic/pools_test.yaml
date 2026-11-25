@@ -1,0 +1,64 @@
+rule_files:
+  - pools.yaml
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    external_labels:
+      site: eqiad
+    input_series:
+      - series: 'svc_pooled_status{instance="puppetserver1234:9100", job="node", prometheus="ops", cluster="puppet", tag_cluster="cache_text", tag_service="cdn", tag_dc="eqiad", tag_hostname="cp1234.eqiad.wmnet"}'
+        values: '0x4400'
+    alert_rule_test:
+      - alertname: TrafficHostExtendedDepool
+        eval_time: 1439m
+        exp_alerts: []
+
+      - alertname: TrafficHostExtendedDepool
+        eval_time: 1441m
+        exp_alerts:
+          - exp_labels: &warn_labels
+              severity: warning
+              team: traffic
+              instance: puppetserver1234:9100
+              job: node
+              prometheus: ops
+              cluster: puppet
+              tag_cluster: cache_text
+              tag_dc: eqiad
+              tag_hostname: cp1234.eqiad.wmnet
+              tag_service: cdn
+            exp_annotations: &annotations
+              summary: 'cp1234.eqiad.wmnet depooled from cache_text for a long time'
+              description: 'Service: cdn / Cluster: cache_text'
+              dashboard: 'https://grafana.wikimedia.org/d/brgmb2s/pooled-status?orgId=1&var-site=eqiad'
+              runbook: 'https://wikitech.wikimedia.org/wiki/Traffic/Runbooks#TrafficHostExtendedDepool'
+
+      - alertname: TrafficHostExtendedDepool
+        eval_time: 4321m
+        exp_alerts:
+          - exp_labels: *warn_labels
+            exp_annotations: *annotations
+          - exp_labels:
+              severity: critical
+              team: traffic
+              instance: puppetserver1234:9100
+              job: node
+              prometheus: ops
+              cluster: puppet
+              tag_cluster: cache_text
+              tag_dc: eqiad
+              tag_hostname: cp1234.eqiad.wmnet
+              tag_service: cdn
+            exp_annotations: *annotations
+
+  # Unrelated hosts should be ignored.
+  - interval: 1m
+    external_labels:
+      site: eqiad
+    input_series:
+      - series: 'svc_pooled_status{instance="puppetserver1234:9100", job="node", prometheus="ops", cluster="puppet", tag_cluster="kubernetes", tag_service="kubesvc", tag_dc="eqiad", tag_hostname="wikikube-worker1234.eqiad.wmnet"}'
+        values: '0x4400'
+    alert_rule_test:
+      - alertname: TrafficHostExtendedDepool
+        eval_time: 4321m
+        exp_alerts: []
