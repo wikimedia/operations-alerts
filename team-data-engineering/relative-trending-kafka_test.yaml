@@ -7,47 +7,11 @@ tests:
   - interval: 1m
     input_series:
       # Constant counter: increase([30m]) == 0 → no output messages
-      - series: 'kafka_server_BrokerTopicMetrics_MessagesIn_total{kafka_cluster="jumbo-eqiad", topic="eqiad.pageview.v1"}'
-        values: '100x8'
-    external_labels:
-      site: eqiad
-    alert_rule_test:
-      # Condition first true at t=1m (needs 2 data points); for: 5m fires at t=6m
-      - alertname: WebrequestPageviewNoOutputMessages
-        eval_time: 6m
-        exp_alerts:
-          - exp_labels:
-              severity: critical
-              team: data-engineering
-            exp_annotations:
-              summary: "No output messages produced by webrequest-pageview in eqiad"
-              description: "No messages have been successfully produced to the output topic in the last 30 minutes. Check if Flink is running, and whether webrequest_frontend_text is still being produced."
-              dashboard: 'https://grafana.wikimedia.org/d/relative-trending-pipeline/relative-trending-pipeline'
-              runbook: https://wikitech.wikimedia.org/wiki/MediaWiki_Event_Enrichment/Webrequest_Pageview
-
-  - interval: 1m
-    input_series:
-      # A topic that is still being produced to must not alert
-      - series: 'kafka_server_BrokerTopicMetrics_MessagesIn_total{kafka_cluster="jumbo-eqiad", topic="eqiad.pageview.v1"}'
-        values: '0+1000x8'
-    external_labels:
-      site: eqiad
-    alert_rule_test:
-      - alertname: WebrequestPageviewNoOutputMessages
-        eval_time: 6m
-        exp_alerts: []
-
-  - interval: 1m
-    input_series:
-      # The pageview.v1 alert must not match the trending topic
       - series: 'kafka_server_BrokerTopicMetrics_MessagesIn_total{kafka_cluster="jumbo-eqiad", topic="eqiad.pageview.trending.relative.v1"}'
         values: '100x8'
     external_labels:
       site: eqiad
     alert_rule_test:
-      - alertname: WebrequestPageviewNoOutputMessages
-        eval_time: 6m
-        exp_alerts: []
       - alertname: PageviewTrendingRelativeNoOutputMessages
         eval_time: 6m
         exp_alerts:

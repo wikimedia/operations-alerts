@@ -4,21 +4,6 @@
 groups:
   - name: relative-trending-kafka
     rules:
-      - alert: WebrequestPageviewNoOutputMessages
-        # No messages have been successfully produced to the output topic in the last 30 minutes,
-        # suggesting the job has stalled.
-        expr: |
-          sum(increase(kafka_server_BrokerTopicMetrics_MessagesIn_total{kafka_cluster="jumbo-eqiad", topic=~"(eqiad|codfw)\\.pageview\\.v1"}[30m])) == 0
-        for: 5m
-        labels:
-          team: data-engineering
-          severity: critical
-        annotations:
-          summary: "No output messages produced by webrequest-pageview in {{ $externalLabels.site }}"
-          description: "No messages have been successfully produced to the output topic in the last 30 minutes. Check if Flink is running, and whether webrequest_frontend_text is still being produced."
-          dashboard: 'https://grafana.wikimedia.org/d/relative-trending-pipeline/relative-trending-pipeline'
-          runbook: https://wikitech.wikimedia.org/wiki/MediaWiki_Event_Enrichment/Webrequest_Pageview
-
       - alert: PageviewTrendingRelativeNoOutputMessages
         # No messages have been successfully produced to the output topic in the last 30 minutes,
         # suggesting the job has stalled.

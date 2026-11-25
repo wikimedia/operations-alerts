@@ -1,0 +1,45 @@
+# https://prometheus.io/docs/prometheus/latest/configuration/unit_testing_rules/
+# Test locally using `promtool test rules kafka-jumbo-topics_test.yaml`
+rule_files:
+  - kafka-jumbo-topics.yaml
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      # Default minimum (100), split across DCs: 60 + 60 = 120, so only the combined stream stays healthy.
+      - series: 'kafka_server_BrokerTopicMetrics_MessagesIn_total{kafka_cluster="jumbo-eqiad", topic="eqiad.mediawiki.page_change.v1"}'
+        values: '0+6x20'
+      - series: 'kafka_server_BrokerTopicMetrics_MessagesIn_total{kafka_cluster="jumbo-eqiad", topic="codfw.mediawiki.page_change.v1"}'
+        values: '0+6x20'
+      # Default minimum (100), no traffic at all.
+      - series: 'kafka_server_BrokerTopicMetrics_MessagesIn_total{kafka_cluster="jumbo-eqiad", topic="eqiad.mediawiki.revision-create"}'
+        values: '5000x20'
+      # Overridden minimum (10k): 1k in 10 minutes would be enough for the default but not for this stream.
+      - series: 'kafka_server_BrokerTopicMetrics_MessagesIn_total{kafka_cluster="jumbo-eqiad", topic="eventlogging_VirtualPageView"}'
+        values: '0+100x20'
+    promql_expr_test:
+      - expr: kafka_jumbo_stream:messages_in:increase10m
+        eval_time: 15m
+        exp_samples:
+          - labels: 'kafka_jumbo_stream:messages_in:increase10m{stream="mediawiki.page_change.v1"}'
+            value: 120
+          - labels: 'kafka_jumbo_stream:messages_in:increase10m{stream="mediawiki.revision-create"}'
+            value: 0
+          - labels: 'kafka_jumbo_stream:messages_in:increase10m{stream="eventlogging_VirtualPageView"}'
+            value: 1000
+      - expr: ALERTS{alertname="KafkaJumboTopicLowThroughput", stream="mediawiki.page_change.v1"}
+        eval_time: 15m
+        exp_samples: []
+      - expr: ALERTS{alertname="KafkaJumboTopicLowThroughput"}
+        eval_time: 15m
+        exp_samples:
+          - labels: 'ALERTS{alertname="KafkaJumboTopicLowThroughput", alertstate="firing", severity="critical", team="data-engineering", stream="mediawiki.revision-create"}'
+            value: 1
+          - labels: 'ALERTS{alertname="KafkaJumboTopicLowThroughput", alertstate="firing", severity="critical", team="data-engineering", stream="eventlogging_VirtualPageView"}'
+            value: 1
+      # 'for: 5m' keeps it pending first.
+      - expr: ALERTS{alertname="KafkaJumboTopicLowThroughput", stream="mediawiki.revision-create"}
+        eval_time: 4m
+        exp_samples:
+          - labels: 'ALERTS{alertname="KafkaJumboTopicLowThroughput", alertstate="pending", severity="critical", team="data-engineering", stream="mediawiki.revision-create"}'
+            value: 1

@@ -59,21 +59,6 @@ groups:
           dashboard: 'https://grafana.wikimedia.org/d/jadfx6h/html-2b-edit-types'
           runbook: https://wikitech.wikimedia.org/wiki/MediaWiki_Event_Enrichment/HTML_Feature_Counts_Enrichment#Alerting
 
-      - alert: MediawikiPageHtmlFeatureCountsChangeEnrichNoOutputMessages
-        # No messages have been successfully produced to the output topic in the last 30 minutes,
-        # suggesting the job has stalled or is exclusively routing to the error topic.
-        expr: |
-          sum(increase(kafka_server_BrokerTopicMetrics_MessagesIn_total{kafka_cluster="jumbo-eqiad", topic=~"(eqiad|codfw)\\.mediawiki\\.page_html_feature_counts_change\\..*"}[30m])) == 0
-        for: 5m
-        labels:
-          team: data-engineering
-          severity: critical
-        annotations:
-          summary: "No output messages produced by mw-page-html-feature-counts-change-enrich in {{ $externalLabels.site }}"
-          description: "No messages have been successfully produced to the output topic in the last 30 minutes. Check if Flink and Envoy are running, and whether messages are being routed to the error topic or no messages are processed at all."
-          dashboard: 'https://grafana.wikimedia.org/d/jadfx6h/html-2b-edit-types'
-          runbook: https://wikitech.wikimedia.org/wiki/MediaWiki_Event_Enrichment/HTML_Feature_Counts_Enrichment#Alerting
-
       - alert: MediawikiPageHtmlFeatureCountsChangeEnrichHighKafkaConsumerLag
         # The application is experiencing latency in consuming from Kafka brokers.
         # This threshold and duration should match target SLO values

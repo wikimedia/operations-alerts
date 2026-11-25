@@ -1,0 +1,63 @@
+# deploy-tag: ops
+# deploy-site: eqiad
+# Alerts when a stream that always has traffic stops receiving messages in Kafka jumbo-eqiad.
+groups:
+  - name: kafka-jumbo-stream-list
+    rules:
+      # One entry per monitored stream/topic; the value is the minimum number of messages expected in 10 minutes.
+      # A stream counts its eqiad.<stream>, codfw.<stream> and <stream> topics together, so traffic moving
+      # between DCs doesn't alert. Entries inherit record and the default minimum (100) from the first one;
+      # override expr to use another level (10, 1k, 10k, 100k).
+
+      # MediaWiki server-side events
+      - &stream {record: kafka_jumbo_stream:min_messages_10m:config, expr: vector(100), labels: {stream: mediawiki.page_change.v1}}
+      - {<<: *stream, labels: {stream: mediawiki.revision-create}}
+      - {<<: *stream, labels: {stream: mediawiki.page-links-change}}
+      - {<<: *stream, labels: {stream: mediawiki.revision-tags-change}}
+      - {<<: *stream, labels: {stream: mediawiki.page-properties-change}}
+      - {<<: *stream, labels: {stream: mediawiki.page-create}, expr: vector(10)}
+      - {<<: *stream, labels: {stream: mediawiki.recentchange}, expr: vector(1000)}
+      - {<<: *stream, labels: {stream: resource_change}, expr: vector(1000)}
+      - {<<: *stream, labels: {stream: resource-purge}, expr: vector(10000)}
+      - {<<: *stream, labels: {stream: mediawiki.api-request}, expr: vector(100000)}
+
+      # Stream processing (Flink) outputs
+      - {<<: *stream, labels: {stream: mediawiki.page_content_change.v1}}
+      - {<<: *stream, labels: {stream: mediawiki.page_html_content_change.v1}}
+      - {<<: *stream, labels: {stream: mediawiki.page_html_feature_counts_change.v1}}
+      - {<<: *stream, labels: {stream: pageview.v1}, expr: vector(100000)}
+
+      # Client-side analytics (eventgate-analytics-external)
+      - {<<: *stream, labels: {stream: product_metrics.web_base_with_ip}, expr: vector(10000)}
+      - {<<: *stream, labels: {stream: mediawiki.client.session_tick}, expr: vector(10000)}
+      - {<<: *stream, labels: {stream: product_metrics.web_base}, expr: vector(10000)}
+      - {<<: *stream, labels: {stream: mediawiki.web_ui_actions}, expr: vector(10000)}
+      - {<<: *stream, labels: {stream: product_metrics.app_base}, expr: vector(10000)}
+      - {<<: *stream, labels: {stream: eventlogging_VirtualPageView}, expr: vector(10000)}
+      - {<<: *stream, labels: {stream: eventlogging_SearchSatisfaction}, expr: vector(10000)}
+
+  - name: kafka-jumbo-stream-throughput
+    rules:
+      # Adds eqiad. and codfw. prefixes to the stream name, so we can sum across DCs.
+      - record: kafka_jumbo_stream:messages_in:increase10m
+        expr: |
+          sum by (stream) (
+            label_replace(
+              increase(kafka_server_BrokerTopicMetrics_MessagesIn_total{kafka_cluster="jumbo-eqiad", topic!=""}[10m]),
+              "stream", "$1", "topic", "(?:(?:eqiad|codfw)\\.)?(.+)"
+            )
+          )
+
+      - alert: KafkaJumboTopicLowThroughput
+        # No traffic at all also fires: a flat counter counts 0.
+        # 'for: 5m' on a 10m window means ~15 minutes of silence before alerting, so redeploys don't fire.
+        expr: kafka_jumbo_stream:messages_in:increase10m < on (stream) kafka_jumbo_stream:min_messages_10m:config
+        for: 5m
+        labels:
+          team: data-engineering
+          severity: critical
+        annotations:
+          summary: "Kafka jumbo-eqiad stream {{ $labels.stream }} is receiving almost no messages"
+          description: "{{ $labels.stream }} received {{ $value | humanize }} messages in the last 10 minutes in Kafka jumbo-eqiad, below its configured minimum. If Kafka main still receives it, check MirrorMaker to jumbo; otherwise check the producer and its connectivity to the jumbo brokers."
+          dashboard: 'https://grafana.wikimedia.org/d/000000234/kafka-by-topic?var-datasource=eqiad%20prometheus/ops&var-kafka_cluster=jumbo-eqiad&var-topic=eqiad.{{ $labels.stream }}&var-topic=codfw.{{ $labels.stream }}&var-topic={{ $labels.stream }}'
+          runbook: TODO
