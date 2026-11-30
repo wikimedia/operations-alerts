@@ -58,3 +58,32 @@ tests:
               summary: 'The SSL certificate for mc1000.eqiad.wmnet in eqiad will expire in under 5 days. #page'
               dashboard: 'https://grafana.wikimedia.org/d/bl2ncd4/memcached-certificate-expiration?from=now-6h&to=now&timezone=utc'
               runbook: 'https://wikitech.wikimedia.org/wiki/Mw-mcrouter#Certificates_failed_to_renew'
+  # Test case for memcached_exporter unable to reach memcached.
+  - interval: 1m
+    input_series:
+      - series: memcached_up{cluster="memcached", instance="mc1050:9150", job="memcached"}
+        values: '1x10 0x10'
+      # cloud* clusters are alerted on by team-wmcs/memcached.yaml
+      - series: memcached_up{cluster="cloudcontrol", instance="cloudcontrol1006:9150", job="memcached"}
+        values: '1x10 0x10'
+    external_labels:
+      prometheus: ops
+      site: eqiad
+    alert_rule_test:
+      - alertname: MemcachedDown
+        eval_time: 8m
+        exp_alerts: []
+      - alertname: MemcachedDown
+        eval_time: 18m
+        exp_alerts:
+          - exp_labels:
+              team: sre
+              severity: critical
+              cluster: memcached
+              instance: mc1050:9150
+              job: memcached
+            exp_annotations:
+              summary: "Memcached is down on mc1050"
+              description: "memcached_exporter on mc1050 cannot reach memcached."
+              runbook: https://wikitech.wikimedia.org/wiki/Memcached
+              dashboard: https://grafana.wikimedia.org/d/000000316/memcached?orgId=1&from=now-6h&to=now&timezone=utc&var-site=eqiad&var-cluster=memcached&var-instance=mc1050
