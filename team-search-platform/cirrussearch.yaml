@@ -148,7 +148,7 @@ groups:
             up{job="elasticsearch"}
             * on (instance) group_left(exported_cluster)
             max by (instance, exported_cluster) (
-              1 + last_over_time(elasticsearch_clusterinfo_version_info{exported_cluster=~"production-search-.*"}[1d])
+              1 + last_over_time(elasticsearch_clusterinfo_version_info{exported_cluster=~"(production-search|cloudelastic)-.*"}[1d])
             )
           )
         , "nodename", "$1", "instance", "(.*):.*")
@@ -173,7 +173,7 @@ groups:
           ?var-cluster={{ $labels.exported_cluster }}"
         runbook: https://wikitech.wikimedia.org/wiki/Search/OpenSearch/Administration#Alerts/Dashboards
       expr: >
-        max without (nodename) ( max (label_replace(elasticsearch_cluster_health_status{color="yellow", exported_cluster=~"production-search-.*"}, "nodename", "$1", "instance", "(.*):.*")) by (cluster, exported_cluster, nodename, color)
+        max without (nodename) ( max (label_replace(elasticsearch_cluster_health_status{color="yellow", exported_cluster=~"(production-search|cloudelastic)-.*"}, "nodename", "$1", "instance", "(.*):.*")) by (cluster, exported_cluster, nodename, color)
         * on(cluster, nodename) group_left(team)
         label_replace(role_owner{cluster=~"elasticsearch|cloudelastic", team!="unknown"}, "nodename", "$1", "instance", "(.*):.*"))
         > 0
@@ -183,7 +183,7 @@ groups:
 
     - <<: *cirrussearch_cluster_health
       expr: >
-        max without (nodename) ( sum (label_replace(elasticsearch_cluster_health_status{color="red", exported_cluster=~"production-search-.*"}, "nodename", "$1", "instance", "(.*):.*")) by (cluster, exported_cluster, nodename, color)
+        max without (nodename) ( sum (label_replace(elasticsearch_cluster_health_status{color="red", exported_cluster=~"(production-search|cloudelastic)-.*"}, "nodename", "$1", "instance", "(.*):.*")) by (cluster, exported_cluster, nodename, color)
         * on(cluster, nodename) group_left(team)
         label_replace(role_owner{cluster=~"elasticsearch|cloudelastic", team!="unknown"}, "nodename", "$1", "instance", "(.*):.*"))
         > 0
@@ -202,7 +202,7 @@ groups:
       expr: >
         (max by (cluster, exported_cluster, team)
           (sum
-            (label_replace({__name__=~"elasticsearch_cluster_health_(unassigned|initializing)_shards", exported_cluster=~"production-search-.*"}, "nodename", "$1", "instance", "(.*):.*"))
+            (label_replace({__name__=~"elasticsearch_cluster_health_(unassigned|initializing)_shards", exported_cluster=~"(production-search|cloudelastic)-.*"}, "nodename", "$1", "instance", "(.*):.*"))
           by (cluster, exported_cluster, nodename)
           * on(cluster, nodename) group_left(team)
             label_replace(role_owner{cluster=~"elasticsearch|cloudelastic", team!="unknown"}, "nodename", "$1", "instance", "(.*):.*"))
@@ -219,3 +219,28 @@ groups:
       labels:
         severity: critical
 
+    # Replaces the Icinga opensearch_unassigned_shard_check (T371083), which warned
+    # after a shard had been unassigned for 2 days and went critical after 3.
+    # last_over_time smooths over scrape gaps so they don't reset the long "for".
+    - &cirrussearch_shards_unassigned_too_long
+      alert: CirrusSearchShardsUnassignedTooLong
+      annotations:
+        summary: OpenSearch cluster {{ $labels.exported_cluster }} has had unassigned shards for days
+        description: OpenSearch cluster {{ $labels.exported_cluster }} has had unassigned shards for days, check the allocation explain API
+        dashboard:
+          "https://grafana.wikimedia.org/d/e7d7fa18-7bc3-4548-bb07-ef261a9d3b8b/opensearch-cluster-health\
+          ?var-cluster={{ $labels.exported_cluster }}"
+        runbook: https://wikitech.wikimedia.org/wiki/Search/OpenSearch/Administration#Alerts/Dashboards
+      expr: >
+        max without (nodename) ( max (label_replace(last_over_time(elasticsearch_cluster_health_unassigned_shards{exported_cluster=~"(production-search|cloudelastic)-.*"}[1h]), "nodename", "$1", "instance", "(.*):.*")) by (cluster, exported_cluster, nodename)
+        * on(cluster, nodename) group_left(team)
+        label_replace(role_owner{cluster=~"elasticsearch|cloudelastic", team!="unknown"}, "nodename", "$1", "instance", "(.*):.*"))
+        > 0
+      for: 2d
+      labels:
+        severity: warning
+
+    - <<: *cirrussearch_shards_unassigned_too_long
+      for: 3d
+      labels:
+        severity: critical

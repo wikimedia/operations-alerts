@@ -267,3 +267,70 @@ tests:
                 "https://grafana.wikimedia.org/d/e7d7fa18-7bc3-4548-bb07-ef261a9d3b8b/opensearch-cluster-health\
                 ?var-cluster=production-search-eqiad"
               runbook: https://wikitech.wikimedia.org/wiki/Search/OpenSearch/Administration#Alerts/Dashboards
+
+  # cloudelastic clusters are covered too
+  - interval: 1m
+    input_series:
+      - series: 'elasticsearch_cluster_health_status{color="red", exported_cluster="cloudelastic-chi-eqiad", instance="cloudelastic1007:9108", cluster="cloudelastic"}'
+        values: "1x5"
+      - series: 'role_owner{instance="cloudelastic1007:9100", cluster="cloudelastic", team="search-platform"}'
+        values: "1x5"
+    external_labels:
+      site: eqiad
+    alert_rule_test:
+      - alertname: CirrusSearchClusterHealth
+        eval_time: 5m
+        exp_alerts:
+          - exp_labels:
+              cluster: cloudelastic
+              exported_cluster: cloudelastic-chi-eqiad
+              color: red
+              severity: critical
+              team: search-platform
+            exp_annotations:
+              summary: OpenSearch cluster health reported as red
+              description: OpenSearch cluster health reported as red
+              dashboard:
+                "https://grafana.wikimedia.org/d/e7d7fa18-7bc3-4548-bb07-ef261a9d3b8b/opensearch-cluster-health\
+                ?var-cluster=cloudelastic-chi-eqiad"
+              runbook: https://wikitech.wikimedia.org/wiki/Search/OpenSearch/Administration#Alerts/Dashboards
+
+  # Shards unassigned for 2 days warn, 3 days critical
+  - interval: 1m
+    input_series:
+      - series: 'elasticsearch_cluster_health_unassigned_shards{exported_cluster="production-search-eqiad", instance="elastic1066:9108", cluster="elasticsearch"}'
+        values: "2x4400"
+      - series: 'role_owner{instance="elastic1066:9100", cluster="elasticsearch", team="search-platform"}'
+        values: "1x4400"
+    external_labels:
+      site: eqiad
+    alert_rule_test:
+      - alertname: CirrusSearchShardsUnassignedTooLong
+        eval_time: 47h
+        exp_alerts: []
+      - alertname: CirrusSearchShardsUnassignedTooLong
+        eval_time: 49h
+        exp_alerts:
+          - &unassigned_too_long_warning
+            exp_labels:
+              cluster: elasticsearch
+              exported_cluster: production-search-eqiad
+              severity: warning
+              team: search-platform
+            exp_annotations: &unassigned_too_long_annotations
+              summary: OpenSearch cluster production-search-eqiad has had unassigned shards for days
+              description: OpenSearch cluster production-search-eqiad has had unassigned shards for days, check the allocation explain API
+              dashboard:
+                "https://grafana.wikimedia.org/d/e7d7fa18-7bc3-4548-bb07-ef261a9d3b8b/opensearch-cluster-health\
+                ?var-cluster=production-search-eqiad"
+              runbook: https://wikitech.wikimedia.org/wiki/Search/OpenSearch/Administration#Alerts/Dashboards
+      - alertname: CirrusSearchShardsUnassignedTooLong
+        eval_time: 73h
+        exp_alerts:
+          - *unassigned_too_long_warning
+          - exp_labels:
+              cluster: elasticsearch
+              exported_cluster: production-search-eqiad
+              severity: critical
+              team: search-platform
+            exp_annotations: *unassigned_too_long_annotations
