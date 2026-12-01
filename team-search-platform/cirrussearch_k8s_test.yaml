@@ -176,8 +176,8 @@ tests:
             exp_annotations:
               summary: 'CirrusSearch backend failed 30 times in the last 10 minutes due to memory usage (mw@eqiad to eqiad)'
               description: 'Number of requests triggering circuit breakers due to excessive memory usage'
-              runbook: 'https://wikitech.wikimedia.org/wiki/Search#Health/Activity_Monitoring'
-              dashboard: 'https://grafana.wikimedia.org/d/dc04b9f2-b8d5-4ab6-9482-5d9a75728951/elasticsearch-percentiles?orgId=1'
+              runbook: 'https://wikitech.wikimedia.org/wiki/Search/OpenSearch/Administration#Alerts'
+              dashboard: 'https://grafana.wikimedia.org/d/cirrussearch-query-metrics/cirrussearch-query-metrics'
 
   - interval: 1m
     input_series:
