@@ -10,7 +10,7 @@ tests:
         values: '0x40'
     alert_rule_test:
     - alertname: HostDown
-      eval_time: 10m
+      eval_time: 1m
       exp_alerts:
        - exp_labels:
            severity: warning
@@ -19,12 +19,12 @@ tests:
            job: node
          exp_annotations:
            summary: Host alert1001 is down
-           description: 'No node-exporter metrics from alert1001 for more than 10 minutes.'
+           description: 'No node-exporter metrics from alert1001 for more than 1 minute.'
            dashboard: 'https://grafana.wikimedia.org/d/000000377/host-overview?orgId=1&var-server=alert1001'
            runbook: TODO
 
     - alertname: HostDown
-      eval_time: 30m
+      eval_time: 5m
       exp_alerts:
        - exp_labels:
            severity: warning
@@ -33,7 +33,7 @@ tests:
            job: node
          exp_annotations:
            summary: Host alert1001 is down
-           description: 'No node-exporter metrics from alert1001 for more than 10 minutes.'
+           description: 'No node-exporter metrics from alert1001 for more than 1 minute.'
            dashboard: 'https://grafana.wikimedia.org/d/000000377/host-overview?orgId=1&var-server=alert1001'
            runbook: TODO
        - exp_labels:
@@ -43,6 +43,6 @@ tests:
            job: node
          exp_annotations:
            summary: Host alert1001 is down
-           description: 'No node-exporter metrics from alert1001 for more than 30 minutes.'
+           description: 'No node-exporter metrics from alert1001 for more than 5 minutes.'
            dashboard: 'https://grafana.wikimedia.org/d/000000377/host-overview?orgId=1&var-server=alert1001'
            runbook: TODO
