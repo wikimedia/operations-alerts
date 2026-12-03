@@ -32,13 +32,13 @@ tests:
 - interval: 1m
   input_series:
     # kafka_jumbo: broker 1001 at 85%, broker 1002 at 50% -> warning only
-    - series: 'node_filesystem_size_bytes{kafka_cluster="jumbo-eqiad", instance="kafka-jumbo1001:9100", device="/dev/mapper/vg1-srv", mountpoint="/srv", fstype="ext4"}'
+    - series: 'node_filesystem_size_bytes{site="eqiad", instance="kafka-jumbo1001:9100", device="/dev/mapper/vg1-srv", mountpoint="/srv", fstype="ext4"}'
       values: '1000x30'
-    - series: 'node_filesystem_avail_bytes{kafka_cluster="jumbo-eqiad", instance="kafka-jumbo1001:9100", device="/dev/mapper/vg1-srv", mountpoint="/srv", fstype="ext4"}'
+    - series: 'node_filesystem_avail_bytes{site="eqiad", instance="kafka-jumbo1001:9100", device="/dev/mapper/vg1-srv", mountpoint="/srv", fstype="ext4"}'
       values: '150x30'
-    - series: 'node_filesystem_size_bytes{kafka_cluster="jumbo-eqiad", instance="kafka-jumbo1002:9100", device="/dev/mapper/vg1-srv", mountpoint="/srv", fstype="ext4"}'
+    - series: 'node_filesystem_size_bytes{site="eqiad", instance="kafka-jumbo1002:9100", device="/dev/mapper/vg1-srv", mountpoint="/srv", fstype="ext4"}'
       values: '1000x30'
-    - series: 'node_filesystem_avail_bytes{kafka_cluster="jumbo-eqiad", instance="kafka-jumbo1002:9100", device="/dev/mapper/vg1-srv", mountpoint="/srv", fstype="ext4"}'
+    - series: 'node_filesystem_avail_bytes{site="eqiad", instance="kafka-jumbo1002:9100", device="/dev/mapper/vg1-srv", mountpoint="/srv", fstype="ext4"}'
       values: '500x30'
 
   alert_rule_test:
@@ -54,10 +54,10 @@ tests:
         - exp_labels:
             severity: warning
             team: data-platform
-            kafka_cluster: jumbo-eqiad
+            instance: "kafka-jumbo1001:9100"
           exp_annotations:
-            summary: "Kafka jumbo-eqiad: a broker data disk is above 80% usage"
-            description: "At least one broker of Kafka cluster jumbo-eqiad has its data partition 85.0% full (warning threshold: 80%)."
+            summary: "kafka-jumbo-eqiad: a broker data disk is above 80% usage"
+            description: "At least one broker of cluster kafka-jumbo-eqiad has its data partition 85.0% full (warning threshold: 80%)."
             dashboard: "https://grafana.wikimedia.org/d/000000027/kafka?var-kafka_cluster=jumbo-eqiad&viewPanel=panel-35"
             runbook: "https://wikitech.wikimedia.org/wiki/Kafka/Administration"
 
@@ -65,9 +65,9 @@ tests:
 - interval: 1m
   input_series:
     # kafka_jumbo (vg1-srv): 95% -> warning and critical
-    - series: 'node_filesystem_size_bytes{kafka_cluster="jumbo-eqiad", instance="kafka-jumbo1001:9100", device="/dev/mapper/vg1-srv", mountpoint="/srv", fstype="ext4"}'
+    - series: 'node_filesystem_size_bytes{site="eqiad", instance="kafka-jumbo1001:9100", device="/dev/mapper/vg1-srv", mountpoint="/srv", fstype="ext4"}'
       values: '1000x30'
-    - series: 'node_filesystem_avail_bytes{kafka_cluster="jumbo-eqiad", instance="kafka-jumbo1001:9100", device="/dev/mapper/vg1-srv", mountpoint="/srv", fstype="ext4"}'
+    - series: 'node_filesystem_avail_bytes{site="eqiad", instance="kafka-jumbo1001:9100", device="/dev/mapper/vg1-srv", mountpoint="/srv", fstype="ext4"}'
       values: '50x30'
 
   alert_rule_test:
@@ -81,9 +81,9 @@ tests:
         - exp_labels:
             severity: critical
             team: data-platform
-            kafka_cluster: jumbo-eqiad
+            instance: "kafka-jumbo1001:9100"
           exp_annotations:
-            summary: "Kafka jumbo-eqiad: a broker data disk is above 90% usage"
-            description: "At least one broker of Kafka cluster jumbo-eqiad has its data partition 95.0% full (critical threshold: 90%)."
+            summary: "kafka-jumbo-eqiad: a broker data disk is above 90% usage"
+            description: "At least one broker of cluster kafka-jumbo-eqiad has its data partition 95.0% full (critical threshold: 90%)."
             dashboard: "https://grafana.wikimedia.org/d/000000027/kafka?var-kafka_cluster=jumbo-eqiad&viewPanel=panel-35"
             runbook: "https://wikitech.wikimedia.org/wiki/Kafka/Administration"

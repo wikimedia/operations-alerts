@@ -29,38 +29,38 @@ groups:
     # on the cluster. The test cluster (kafka_test) is intentionally excluded.
     - alert: KafkaDiskUsageWarning
       expr: |
-        max by (kafka_cluster) (
+        max by (instance) (
           100 * (
-            node_filesystem_size_bytes{kafka_cluster="jumbo-eqiad", device="/dev/mapper/vg1-srv"}
+            node_filesystem_size_bytes{instance=~"kafka-jumbo1.*", device="/dev/mapper/vg1-srv"}
             - node_filesystem_avail_bytes
           )
-          / node_filesystem_size_bytes{kafka_cluster="jumbo-eqiad", device="/dev/mapper/vg1-srv"}
+          / node_filesystem_size_bytes{instance=~"kafka-jumbo1.*", device="/dev/mapper/vg1-srv"}
         ) > 80
       for: 10m
       labels:
         severity: warning
         team: data-platform
       annotations:
-        summary: "Kafka {{ $labels.kafka_cluster }}: a broker data disk is above 80% usage"
-        description: "At least one broker of Kafka cluster {{ $labels.kafka_cluster }} has its data partition {{ $value | printf \"%.1f\" }}% full (warning threshold: 80%)."
-        dashboard: "https://grafana.wikimedia.org/d/000000027/kafka?var-kafka_cluster={{ $labels.kafka_cluster }}&viewPanel=panel-35"
+        summary: "kafka-jumbo-eqiad: a broker data disk is above 80% usage"
+        description: "At least one broker of cluster kafka-jumbo-eqiad has its data partition {{ $value | printf \"%.1f\" }}% full (warning threshold: 80%)."
+        dashboard: "https://grafana.wikimedia.org/d/000000027/kafka?var-kafka_cluster=jumbo-eqiad&viewPanel=panel-35"
         runbook: "https://wikitech.wikimedia.org/wiki/Kafka/Administration"
 
     - alert: KafkaDiskUsageCritical
       expr: |
-        max by (kafka_cluster) (
+        max by (instance) (
           100 * (
-            node_filesystem_size_bytes{kafka_cluster="jumbo-eqiad", device="/dev/mapper/vg1-srv"}
-            - node_filesystem_avail_bytes{kafka_cluster="jumbo-eqiad", device="/dev/mapper/vg1-srv"}
+            node_filesystem_size_bytes{instance=~"kafka-jumbo1.*", device="/dev/mapper/vg1-srv"}
+            - node_filesystem_avail_bytes
           )
-          / node_filesystem_size_bytes{kafka_cluster="jumbo-eqiad", device="/dev/mapper/vg1-srv"}
+          / node_filesystem_size_bytes{instance=~"kafka-jumbo1.*", device="/dev/mapper/vg1-srv"}
         ) > 90
       for: 5m
       labels:
         severity: critical
         team: data-platform
       annotations:
-        summary: "Kafka {{ $labels.kafka_cluster }}: a broker data disk is above 90% usage"
-        description: "At least one broker of Kafka cluster {{ $labels.kafka_cluster }} has its data partition {{ $value | printf \"%.1f\" }}% full (critical threshold: 90%)."
-        dashboard: "https://grafana.wikimedia.org/d/000000027/kafka?var-kafka_cluster={{ $labels.kafka_cluster }}&viewPanel=panel-35"
+        summary: "kafka-jumbo-eqiad: a broker data disk is above 90% usage"
+        description: "At least one broker of cluster kafka-jumbo-eqiad has its data partition {{ $value | printf \"%.1f\" }}% full (critical threshold: 90%)."
+        dashboard: "https://grafana.wikimedia.org/d/000000027/kafka?var-kafka_cluster=jumbo-eqiad&viewPanel=panel-35"
         runbook: "https://wikitech.wikimedia.org/wiki/Kafka/Administration"
