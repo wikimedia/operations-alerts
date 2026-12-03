@@ -1,0 +1,35 @@
+
+rule_files:
+  - puppet.yaml
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    external_labels:
+      site: eqiad
+    input_series:
+      - series: 'puppet_agent_enabled{cluster="acmechief", instance="acmechief1002:9100", job="node", prometheus="ops", site="eqiad"}'
+        values: '0x4400'
+      - series: 'role_owner{cluster="acmechief", exported_cluster="acmechief", instance="acmechief1002:9100", job="node", prometheus="ops", role="acme_chief", site="eqiad", team="traffic"}'
+        values: '0x4400'
+
+    alert_rule_test:
+      - alertname: PuppetDisabledForTrafficInstance
+        eval_time: 1439m
+        exp_alerts: []
+
+      - alertname: PuppetDisabledForTrafficInstance
+        eval_time: 1441m
+        exp_alerts:
+          - exp_labels: &warn_labels
+              severity: critical
+              site: eqiad
+              cluster: acmechief
+              team: traffic
+              instance: acmechief1002:9100
+              job: node
+              prometheus: ops
+            exp_annotations: &annotations
+              summary: 'Puppet disabled more than 1d for acmechief1002:9100'
+              description: 'Puppet disabled more than 1d for acmechief1002:9100'
+              dashboard: 'https://grafana.wikimedia.org/d/yOxVDGvWk/puppet?from=now-6h&to=now&timezone=utc&var-cluster=acmechief'
+              runbook: 'https://wikitech.wikimedia.org/wiki/Puppet#Maintenance'

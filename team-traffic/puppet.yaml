@@ -1,0 +1,16 @@
+# deploy-tag: ops
+
+groups:
+  - name: puppet_disabled_traffic
+    rules:
+      - alert: PuppetDisabledForTrafficInstance
+        expr: 'puppet_agent_enabled * on (instance) group_left(team) role_owner{team="traffic"} == 0'
+        for: 1d
+        labels:
+          team: traffic
+          severity: critical
+        annotations:
+          summary: 'Puppet disabled more than 1d for {{ $labels.instance }}'
+          description: 'Puppet disabled more than 1d for {{ $labels.instance }}'
+          dashboard: 'https://grafana.wikimedia.org/d/yOxVDGvWk/puppet?from=now-6h&to=now&timezone=utc&var-cluster={{ $labels.cluster }}'
+          runbook: 'https://wikitech.wikimedia.org/wiki/Puppet#Maintenance'
