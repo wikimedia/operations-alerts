@@ -76,7 +76,7 @@ groups:
             rate(mediawiki_loginnotify_successes_total{
               kind=~"unknown|LoginNotifyUseCheckUser",
               kubernetes_namespace="mw-web"}[5m]
-          )) > 0.25
+          )) > 0.30
 
       - <<: *MediaWikiElevatedUnknownLogins
         annotations:
@@ -91,7 +91,7 @@ groups:
             rate(mediawiki_loginnotify_successes_total{
               kind=~"unknown|LoginNotifyUseCheckUser",
               kubernetes_namespace="mw-api-ext"}[5m]
-          )) > 0.05
+          )) > 0.1
 
       - alert: MediaWikiAccountCreationFailures
         annotations:
