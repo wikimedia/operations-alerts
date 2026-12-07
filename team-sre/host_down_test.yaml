@@ -5,12 +5,12 @@ tests:
   - interval: 1m
     input_series:
       - series: 'role_owner{instance="alert1001:9100",team="o11y"}'
-        values: '1x40'
+        values: '1 stale'
       - series: 'up{job="node",instance="alert1001:9100"}'
-        values: '0x40'
+        values: '1 0x40'
     alert_rule_test:
     - alertname: HostDown
-      eval_time: 1m
+      eval_time: 2m
       exp_alerts:
        - exp_labels:
            severity: warning
@@ -24,7 +24,7 @@ tests:
            runbook: TODO
 
     - alertname: HostDown
-      eval_time: 5m
+      eval_time: 6m
       exp_alerts:
        - exp_labels:
            severity: warning
