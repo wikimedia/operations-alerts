@@ -72,6 +72,13 @@ groups:
         )
     - <<: *EventgateProduceRateAnomaly
       # == eventgate-logging-external
+      # This service carries client-side error logs. Its traffic has normal bursts.
+      # A 25% threshold fires about 16 times a month, so we use 50% here.
+      annotations:
+        description: Significant produce rate deviation (+-50%) detected on {{ $labels.service }}.
+        summary: Significant produce rate deviation (+-50%) on {{ $labels.service }}.
+        dashboard: https://grafana.wikimedia.org/d/ZB39Izmnz/eventgate?orgId=1&refresh=1m&var-dc=000000026&var-service={{ $labels.service }}
+        runbook: https://wikitech.wikimedia.org/wiki/Event_Platform/EventGate
       expr: |
         (
           (
@@ -82,7 +89,7 @@ groups:
               /
               avg_over_time(sum(rate(eventgate_events_produced_total{service="eventgate-logging-external"}[5m])) by (service)[1h:5m])
             )
-            > 0.25
+            > 0.5
           )
           and
           # Only alert if we have enough historical data (at least 1h)

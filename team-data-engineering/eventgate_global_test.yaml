@@ -45,6 +45,39 @@ tests:
           eval_time: 1h6m
           exp_alerts: []
 
+## Test for EventgateProduceRateAnomaly - eventgate-logging-external uses a 50% threshold
+    - interval: 1m
+      input_series:
+        # First 2 hours: 360 events per minute (6 events/sec, above 5 threshold)
+        # Then 540 events per minute (50% increase, the 1h average moves up) for 30 minutes
+        - series: 'eventgate_events_produced_total{service="eventgate-logging-external"}'
+          values: '360+360x120 43560+540x30'
+      alert_rule_test:
+        # The 1h average includes the new rate, so the deviation stays below 50%
+        - alertname: EventgateProduceRateAnomaly
+          eval_time: 2h20m
+          exp_alerts: []
+
+    - interval: 1m
+      input_series:
+        # First 2 hours: 360 events per minute (6 events/sec, above 5 threshold)
+        # Then 1080 events per minute (200% increase) for 30 minutes
+        - series: 'eventgate_events_produced_total{service="eventgate-logging-external"}'
+          values: '360+360x120 43560+1080x30'
+      alert_rule_test:
+        - alertname: EventgateProduceRateAnomaly
+          eval_time: 2h20m
+          exp_alerts:
+            - exp_labels:
+                severity: warning
+                service: eventgate-logging-external
+                team: data-engineering
+              exp_annotations:
+                description: Significant produce rate deviation (+-50%) detected on eventgate-logging-external.
+                summary: Significant produce rate deviation (+-50%) on eventgate-logging-external.
+                dashboard: https://grafana.wikimedia.org/d/ZB39Izmnz/eventgate?orgId=1&refresh=1m&var-dc=000000026&var-service=eventgate-logging-external
+                runbook: https://wikitech.wikimedia.org/wiki/Event_Platform/EventGate
+
 ## Test for EventgateProduceRateStop
     - interval: 1m
       input_series:
