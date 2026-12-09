@@ -4,26 +4,25 @@
 groups:
   - name: host_down
     rules:
-      - alert: HostDown
-        annotations:
-          summary: 'Host {{ $labels.instance | reReplaceAll "^([^:]+).*" "${1}" }} is down'
-          description: 'No node-exporter metrics from {{ $labels.instance | reReplaceAll "^([^:]+).*" "${1}" }} for more than 1 minute.'
-          dashboard: 'https://grafana.wikimedia.org/d/000000377/host-overview?orgId=1&var-server={{ $labels.instance | reReplaceAll "^([^:]+).*" "${1}" }}'
+      - &HostDown
+        alert: HostDown
+        annotations: &HostDown_annotations
+          summary: 'Host {{ $labels.instance | stripPort }} is down'
+          description: 'No node-exporter metrics from {{ $labels.instance | stripPort }} for more than 1 minute.'
+          dashboard: 'https://grafana.wikimedia.org/d/000000377/host-overview?orgId=1&var-server={{ $labels.instance | stripPort }}'
           runbook: TODO
         expr: |
-          up{job="node"} * on (instance) group_left(team) role_owner == 0
+          (up{job="node"} == 0)
+            * on (instance) group_left(team)
+            topk by (instance) (1, max by (instance, team) (last_over_time(role_owner[2w])))
         for: 1m
         labels:
           severity: warning
 
-      - alert: HostDown
+      - <<: *HostDown
         annotations:
-          summary: 'Host {{ $labels.instance | reReplaceAll "^([^:]+).*" "${1}" }} is down'
-          description: 'No node-exporter metrics from {{ $labels.instance | reReplaceAll "^([^:]+).*" "${1}" }} for more than 5 minutes.'
-          dashboard: 'https://grafana.wikimedia.org/d/000000377/host-overview?orgId=1&var-server={{ $labels.instance | reReplaceAll "^([^:]+).*" "${1}" }}'
-          runbook: TODO
-        expr: |
-          up{job="node"} * on (instance) group_left(team) role_owner == 0
+          <<: *HostDown_annotations
+          description: 'No node-exporter metrics from {{ $labels.instance | stripPort }} for more than 5 minutes.'
         for: 5m
         labels:
           severity: critical

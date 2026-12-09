@@ -46,3 +46,41 @@ tests:
            description: 'No node-exporter metrics from alert1001 for more than 5 minutes.'
            dashboard: 'https://grafana.wikimedia.org/d/000000377/host-overview?orgId=1&var-server=alert1001'
            runbook: TODO
+
+  # A role/team change on one host must not break the rule for others
+  - interval: 1m
+    input_series:
+      - series: 'role_owner{instance="ms-be1001:9100",role="insetup::data_persistence",team="data-persistence"}'
+        values: '1x5 stale'
+      - series: 'role_owner{instance="ms-be1001:9100",role="swift::storage",team="serviceops"}'
+        values: '_x5 1x30'
+      - series: 'up{job="node",instance="ms-be1001:9100"}'
+        values: '1x30'
+      - series: 'role_owner{instance="alert1001:9100",team="o11y"}'
+        values: '1 stale'
+      - series: 'up{job="node",instance="alert1001:9100"}'
+        values: '1 0x40'
+    alert_rule_test:
+    - alertname: HostDown
+      eval_time: 8m
+      exp_alerts:
+       - exp_labels:
+           severity: warning
+           team: o11y
+           instance: alert1001:9100
+           job: node
+         exp_annotations:
+           summary: Host alert1001 is down
+           description: 'No node-exporter metrics from alert1001 for more than 1 minute.'
+           dashboard: 'https://grafana.wikimedia.org/d/000000377/host-overview?orgId=1&var-server=alert1001'
+           runbook: TODO
+       - exp_labels:
+           severity: critical
+           team: o11y
+           instance: alert1001:9100
+           job: node
+         exp_annotations:
+           summary: Host alert1001 is down
+           description: 'No node-exporter metrics from alert1001 for more than 5 minutes.'
+           dashboard: 'https://grafana.wikimedia.org/d/000000377/host-overview?orgId=1&var-server=alert1001'
+           runbook: TODO
