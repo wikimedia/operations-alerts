@@ -11,7 +11,7 @@ groups:
           dashboard: 'https://grafana.wikimedia.org/d/000000377/host-overview?orgId=1&var-server={{ $labels.instance | reReplaceAll "^([^:]+).*" "${1}" }}'
           runbook: TODO
         expr: |
-          up{job="node"} * on (instance) group_left(team) last_over_time(role_owner[1w]) == 0
+          up{job="node"} * on (instance) group_left(team) role_owner == 0
         for: 1m
         labels:
           severity: warning
@@ -23,7 +23,7 @@ groups:
           dashboard: 'https://grafana.wikimedia.org/d/000000377/host-overview?orgId=1&var-server={{ $labels.instance | reReplaceAll "^([^:]+).*" "${1}" }}'
           runbook: TODO
         expr: |
-          up{job="node"} * on (instance) group_left(team) last_over_time(role_owner[1w]) == 0
+          up{job="node"} * on (instance) group_left(team) role_owner == 0
         for: 5m
         labels:
           severity: critical
