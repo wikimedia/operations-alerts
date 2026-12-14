@@ -4,11 +4,11 @@ evaluation_interval: 1m
 tests:
   - interval: 1m
     input_series:
-      - series: mediawiki_CirrusSearch_pool_counter_seconds_count{status="success", type="fulltext"}
+      - series: mediawiki_CirrusSearch_pool_counter_seconds_count{status="success", pool="fulltext"}
         values: '0+120000x15'
-      - series: mediawiki_CirrusSearch_pool_counter_seconds_count{status="failure", type="fulltext"}
+      - series: mediawiki_CirrusSearch_pool_counter_seconds_count{status="failure", pool="fulltext"}
         values: '0+6001x15'
-      - series: mediawiki_CirrusSearch_pool_counter_seconds_count{status="failure", type="completion"}
+      - series: mediawiki_CirrusSearch_pool_counter_seconds_count{status="failure", pool="completion"}
         values: '0+6000x15'
     external_labels:
       site: eqiad
