@@ -1,0 +1,34 @@
+rule_files:
+- airflow-devenv.yaml
+tests:
+
+  - name: recent_devenv_no_alert_expected
+    interval: 1m
+    input_series:
+    - series: airflow_devenv_age_seconds{release="dev-atsuko", branch="main_airflow_3.3", dags_folder="analytics_product"}
+      values: '1123200+60x70' # 13d
+    alert_rule_test:
+    - alertname: AirflowDevenvTooOld
+      eval_time: 70m
+      exp_alerts: []
+
+  - name: old_devenv_alert_expected
+    interval: 1m
+    input_series:
+    - series: airflow_devenv_age_seconds{release="dev-atsuko", branch="main_airflow_3.3", dags_folder="analytics_product"}
+      values: '1209660+60x70' # 14d + 1m, increasing every minute
+    - series: airflow_devenv_age_seconds{release="dev-other", branch="main", dags_folder="analytics"}
+      values: '83335+60x70'
+    alert_rule_test:
+    - alertname: AirflowDevenvTooOld
+      eval_time: 70m
+      exp_alerts:
+      - exp_annotations:
+          description: Airflow development environment dev-atsuko is older than 14 days on dse-k8s-eqiad. Consider tearing it down.
+          summary: Airflow development environment dev-atsuko is older than 14 days
+          dashboard: https://grafana.wikimedia.org/d/brcqr4j/airflow-dev-environments?from=now-6h&to=now&timezone=utc&var-datasource=000000026
+          runbook: TODO
+        exp_labels:
+          release: dev-atsuko
+          severity: warning
+          team: data-platform

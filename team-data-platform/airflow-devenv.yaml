@@ -1,0 +1,17 @@
+# deploy-tag: ops
+# deploy-site: eqiad
+
+groups:
+  - name: airflow-devenv
+    rules:
+    - alert: AirflowDevenvTooOld
+      annotations:
+        description: 'Airflow development environment {{ $labels.release }} is older than 14 days on dse-k8s-eqiad. Consider tearing it down.'
+        summary: 'Airflow development environment {{ $labels.release }} is older than 14 days'
+        dashboard: https://grafana.wikimedia.org/d/brcqr4j/airflow-dev-environments?from=now-6h&to=now&timezone=utc&var-datasource=000000026
+        runbook: TODO
+      expr: avg by (release) (airflow_devenv_age_seconds) > 14 * 24 * 3600 # 14d
+      for: 1h
+      labels:
+        severity: warning
+        team: data-platform
