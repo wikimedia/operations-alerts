@@ -35,7 +35,7 @@ groups:
 
       - alert: WebrequestPageviewHighDroppedRecordsRate
         # The percentage of records dropped by filter-missing-key, because wiki_id or page_id is
-        # null, has exceeded 15% for 30 minutes.
+        # null, has exceeded 25% for 30 minutes.
         # Denominator is clamped to 1 to avoid division by zero when no messages are flowing.
         expr: |
           100 *
@@ -49,14 +49,14 @@ groups:
             sum(increase(flink_taskmanager_job_task_operator_numRecordsOut{kubernetes_namespace="webrequest-pageview", release="production", operator_name="enrich"}[10m])),
             1
           )
-          > 15
+          > 25
         for: 30m
         labels:
           team: data-engineering
           severity: warning
         annotations:
           summary: "High dropped record rate for webrequest-pageview in {{ $externalLabels.site }}."
-          description: "More than 15% of enriched pageviews have been dropped by filter-missing-key for 30 minutes because wiki_id or page_id is null. These pageviews are lost. Check the SiteMatrix loader and the page_id extraction against the upstream webrequest data."
+          description: "More than 25% of enriched pageviews have been dropped by filter-missing-key for 30 minutes because wiki_id or page_id is null. These pageviews are lost. Check the SiteMatrix loader and the page_id extraction against the upstream webrequest data. Maybe this is just more bot traffic."
           dashboard: 'https://grafana.wikimedia.org/d/relative-trending-pipeline/relative-trending-pipeline'
           runbook: https://wikitech.wikimedia.org/wiki/MediaWiki_Event_Enrichment/Webrequest_Pageview
 

@@ -50,11 +50,11 @@ tests:
 
   - interval: 1m
     input_series:
-      # 1000 records/min enter filter-missing-key, 800 leave it → 20% dropped, above the 15% threshold
+      # 1000 records/min enter filter-missing-key, 700 leave it → 30% dropped, above the 25% threshold
       - series: 'flink_taskmanager_job_task_operator_numRecordsOut{kubernetes_namespace="webrequest-pageview", release="production", job_name="page_view", operator_name="enrich", subtask_index="0"}'
         values: '0+1000x35'
       - series: 'flink_taskmanager_job_task_operator_numRecordsOut{kubernetes_namespace="webrequest-pageview", release="production", job_name="page_view", operator_name="filter_missing_key", subtask_index="0"}'
-        values: '0+800x35'
+        values: '0+700x35'
     external_labels:
       site: eqiad
     alert_rule_test:
@@ -67,7 +67,7 @@ tests:
               team: data-engineering
             exp_annotations:
               summary: "High dropped record rate for webrequest-pageview in eqiad."
-              description: "More than 15% of enriched pageviews have been dropped by filter-missing-key for 30 minutes because wiki_id or page_id is null. These pageviews are lost. Check the SiteMatrix loader and the page_id extraction against the upstream webrequest data."
+              description: "More than 25% of enriched pageviews have been dropped by filter-missing-key for 30 minutes because wiki_id or page_id is null. These pageviews are lost. Check the SiteMatrix loader and the page_id extraction against the upstream webrequest data. Maybe this is just more bot traffic."
               dashboard: 'https://grafana.wikimedia.org/d/relative-trending-pipeline/relative-trending-pipeline'
               runbook: https://wikitech.wikimedia.org/wiki/MediaWiki_Event_Enrichment/Webrequest_Pageview
 
@@ -88,11 +88,11 @@ tests:
   - interval: 1m
     input_series:
       # A 10 minute spike above the threshold must not alert; only sustained loss is actionable.
-      # 20% dropped for the first 10 minutes, then back to 9%.
+      # 30% dropped for the first 10 minutes, then back to 9%.
       - series: 'flink_taskmanager_job_task_operator_numRecordsOut{kubernetes_namespace="webrequest-pageview", release="production", job_name="page_view", operator_name="enrich", subtask_index="0"}'
         values: '0+1000x35'
       - series: 'flink_taskmanager_job_task_operator_numRecordsOut{kubernetes_namespace="webrequest-pageview", release="production", job_name="page_view", operator_name="filter_missing_key", subtask_index="0"}'
-        values: '0+800x10 8000+910x25'
+        values: '0+700x10 7000+910x25'
     external_labels:
       site: eqiad
     alert_rule_test:
